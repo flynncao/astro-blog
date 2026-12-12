@@ -17,22 +17,27 @@ function getNavItemClass(isActive: boolean) {
 
 const navItems = [
   {
-    href: '/',
+    href: getLocalizedPath('/'),
     label: currentUI.posts,
     className: getNavItemClass(isPostActive),
   },
   {
-    href: '/tags/',
+    href: getLocalizedPath('/tags/'),
     label: currentUI.tags,
     className: getNavItemClass(isTagActive),
   },
   {
-    href: '/about/',
+    href: 'https://books.flynncao.uk',
+    label: currentUI.bookshelf,
+    className: getNavItemClass(false),
+  },
+  {
+    href: getLocalizedPath('/about/'),
     label: currentUI.about,
     className: getNavItemClass(isAboutActive),
   },
   {
-    href: '/projects/',
+    href: getLocalizedPath('/projects/'),
     label: currentUI.projects,
     className: getNavItemClass(isProjects),
   },
@@ -51,7 +56,7 @@ const navItems = [
     {navItems.map(item => (
       <li>
         <a
-          href={getLocalizedPath(item.href)}
+          href={item.href}
           class={item.className}
         >
           {item.label}
