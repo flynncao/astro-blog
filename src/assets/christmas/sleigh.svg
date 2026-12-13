@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 276 102">
+  <style>
+    svg { --deer:#995c40; --antler:#704536; --gold:#ce9338; --red:#bd4044; --trim:#a98c7b }
+    @media (prefers-color-scheme: dark) {
+      svg { --deer:#dda074; --antler:#f0c396; --gold:#f4c967; --red:#eb6363; --trim:#ffe4c9 }
+    }
+  </style>
+  <defs>
+    <g id="deer" transform="scale(.135) translate(-165 -210)">
+      <path fill="var(--antler)" d="M158 302 69 361l-9 78 17 1 14-67 116-41zm120 50q32 73 97 67l102-18-7-18-85 6-68-45"/>
+      <path fill="var(--deer)" d="m445 474-33-47s-73 19-52-47q8-25-1-46c28-2 35-26 26-45-8 13-29 25-39 29q-17-17-62-20s-42-7-75-38c-38-36-2-103 8-107q20-7 21-22c0-10-19-16-38-7-5-6-12-13-22-10l-21 8c-4 1-15 13-18 15-12 8-37 18-37 18-3 2-6 17-1 18 19 3 52 14 52 14s-49 63-24 120l-55-2c-9 0-19 6-16 17s40 84 40 84 21 12 27 11c0 0 10-12 7-13l-18-13-19-49 53 7s60 52 126 46c0 0 14 48 68 60 33 8 62-2 64 2 2 5 48 55 48 55s-5-33-9-38"/>
+      <path fill="none" stroke="var(--antler)" stroke-width="15" stroke-linecap="round" d="M175 123q0-23 28-34 53-22 58-69M176 111q-59-6-50-52m34 48q-14-18-5-39m51 18q-19-26-5-57m33 36q-7-10-5-33"/>
+      <circle cx="94" cy="162" r="19" fill="currentColor"/>
+      <circle cx="165" cy="147" r="9" fill="#442d26"/>
+      <path fill="var(--red)" d="m122 239 69-18 7 23-81 21z"/>
+      <circle cx="122" cy="270" r="18" fill="#efb648"/>
+    </g>
+    <path id="glint" d="m0-6 1.4 4.6L6 0 1.4 1.4 0 6l-1.4-4.6L-6 0l4.6-1.4z"/>
+  </defs>
+  <path d="M23 37Q56 34 92 48T165 42" fill="none" stroke="var(--gold)" stroke-width="1.5"/>
+  <use href="#deer" transform="translate(22 32) rotate(-13)" color="#e35050"/>
+  <use href="#deer" transform="translate(92 43) rotate(-18)" color="#522f28"/>
+  <g transform="rotate(6 200 65)">
+    <path fill="#c08b55" d="M200 49q-1-19 16-26l-3-8 8 2 7-4-4 11q21 9 10 29z"/>
+    <path stroke="var(--red)" stroke-width="3" stroke-linecap="round" d="M216 23h8"/>
+    <path fill="var(--red)" d="M174 55q2-24 17-24t16 21z"/>
+    <g transform="translate(168 7) scale(.084)">
+      <path fill="#f8c198" d="M99 170q-28 134 119 198l132-35-41-155z"/>
+      <path fill="var(--red)" d="M444 125l-37-78c-39-71-96-45-124-27l-156 102 241 81 11-97 3-23 8 59 16 31z"/>
+      <g fill="#fffaf0" stroke="var(--trim)" stroke-width="10">
+        <circle cx="445" cy="158" r="49"/>
+        <path d="M385 243c6-17-3-35-19-41l-243-87a32 32 0 1 0-21 60l179 64 5 7c22 47-27 121-53 83-26-37-62-67-102-41l-13-10c-9-11-11-27 13-49-19-5-39 18-41 41l-23 3c-23 4-29-21-2-42-60 2-67 60-21 157 11 22 21 39 12 68-8 30-24 35-11 49 19 18 162 0 261-43 122-53 74-162 52-198q19-3 27-21Z"/>
+      </g>
+      <circle cx="200" cy="250" r="17" fill="#583622"/>
+      <circle cx="104" cy="236" r="32" fill="#e98d72"/>
+    </g>
+    <path fill="var(--red)" d="m177 42-10-3q-7-3-7 4 0 4 6 4l13 4z"/>
+    <path stroke="#fffaf0" stroke-width="3" d="m170 39-2 9"/>
+    <g transform="translate(156 23) scale(.186 .15)">
+      <path fill="var(--gold)" d="M443 434H188a227 227 0 0 1-107-27 176 176 0 0 1-46-37l-1-1a17 17 0 0 0-34 8l2 4 3 6 8 11 24 22q23 18 61 33 38 14 90 15h255a17 17 0 0 0 0-34M192 365l-25-6v82h25zm125 5v71h25v-76z"/>
+      <path fill="var(--red)" d="M490 75q-55 0-87 57c-20 29-40 50-67 60-30 13-55 15-94 15H53q26 137 139 165 30 7 67 7a312 312 0 0 0 83-11q137-43 148-293z"/>
+      <path fill="var(--gold)" d="M490 44q-23 0-42 7-16 6-29 16-10 9-18 19-15 18-25 35l-29 38-10 8q-8 6-20 9-12 4-27 4H54a22 22 0 0 0 0 43h236q25 0 45-7a112 112 0 0 0 51-35q15-18 26-36l16-24a124 124 0 0 1 22-23q7-5 17-8 9-3 23-3a22 22 0 1 0 0-43"/>
+    </g>
+    <use href="#glint" x="201" y="67" fill="#ffe6a9"/>
+  </g>
+  <g fill="var(--gold)">
+    <use href="#glint" x="60" y="20"/>
+    <use href="#glint" x="261" y="56"/>
+    <use href="#glint" x="82" y="82"/>
+    <circle cx="53" cy="12" r="1.5"/><circle cx="143" cy="33" r="2"/><circle cx="268" cy="68" r="1.5"/>
+  </g>
+</svg>

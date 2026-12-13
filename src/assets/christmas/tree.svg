@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-40 -8 592 638">
+  <style>
+    svg { --pine:#296451; --fir:#387864; --spruce:#4b8b71; --gold:#dca444; --red:#cc5051; --snow:#cddaea }
+    @media (prefers-color-scheme: dark) {
+      svg { --pine:#498974; --fir:#58a082; --spruce:#70b698; --gold:#f4c967; --red:#f67972; --snow:#8298b3 }
+    }
+  </style>
+  <ellipse cx="256" cy="588" rx="272" ry="20" fill="var(--snow)" opacity=".52"/>
+  <path fill="#976149" d="M227 488h58v100h-58z"/>
+  <path fill="var(--gold)" d="M218 116l38-23 38 23-10-43 33-29-44-4-17-40-17 40-44 4 33 29z"/>
+  <path fill="#ffe7a0" d="M256 0v93l-38 23 10-43-33-29 44-4z"/>
+  <g transform="translate(41 0) scale(.84 1.04)">
+    <path fill="var(--pine)" d="M352 371c-23-30-59-75-96-80l-96 80c-23 23-76 67-134 92 41 26 141 49 230 49s189-23 230-49c-58-25-111-69-134-92"/>
+    <path fill="var(--fir)" d="M323 256l-67-66-67 66s-51 67-107 94c28 16 66 21 78 21q96 12 192 0c12 0 50-5 78-21-56-27-107-94-107-94"/>
+    <path fill="var(--spruce)" d="M189 256s-27 4-63-15c66-26 130-115 130-115s64 89 130 115c-36 19-63 15-63 15q-67 10-134 0"/>
+    <path fill="none" stroke="#ffe3a0" stroke-width="7" d="M190 210q44 42 131-5M143 310q115 76 225-3M101 423q135 99 311 1"/>
+  </g>
+  <g fill="#ffdc82">
+    <circle cx="237" cy="241" r="10"/><circle cx="298" cy="231" r="13"/>
+    <circle cx="192" cy="354" r="15"/><circle cx="279" cy="304" r="9"/>
+    <circle cx="319" cy="354" r="11"/><circle cx="244" cy="492" r="14"/>
+    <circle cx="376" cy="466" r="13"/>
+  </g>
+  <g fill="var(--red)">
+    <circle cx="269" cy="206" r="14"/><circle cx="255" cy="364" r="17"/>
+    <circle cx="167" cy="465" r="14"/><circle cx="314" cy="482" r="17"/>
+    <path d="M61 522h96v72H61zM55 502h108v25H55z"/>
+  </g>
+  <path d="M109 504c-61-6-37-54 0-3 29-50 61-8 0 3v90" fill="none" stroke="#ffda88" stroke-width="12"/>
+  <path fill="var(--gold)" d="M348 542h84v50h-84zM343 527h94v20h-94z"/>
+  <path d="M390 527c-55-5-32-46 0-2 25-43 52-6 0 2v65" fill="none" stroke="#fff3ce" stroke-width="10"/>
+  <path fill="#fff8e2" d="m212 283 6 16 16 6-16 5-6 17-6-17-16-5 16-6zm70 115 7 18 17 6-17 6-7 18-6-18-18-6 18-6zm-72 16 5 13 13 5-13 4-5 13-4-13-13-4 13-5z"/>
+  <path fill="var(--gold)" d="m100 161 6 19 18 6-18 6-6 19-6-19-18-6 18-6zm314-70 5 14 13 5-13 5-5 14-5-14-13-5 13-5zm42 207 7 22 20 7-20 7-7 21-7-21-20-7 20-7z"/>
+</svg>
