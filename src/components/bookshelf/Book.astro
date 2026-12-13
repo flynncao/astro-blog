@@ -1,0 +1,79 @@
+---
+import { existsSync } from 'node:fs'
+import { join } from 'node:path'
+import { bookMetadata } from '@/lib/book-metadata'
+import type { ShelfEntry } from '@/lib/readings'
+import Review from './Review.astro'
+
+interface Labels {
+  reading: string
+  read: string
+  'to-read': string
+  doubanRead: string
+  goodreadsRead: string
+  finishedOn: string
+  addedOn: string
+  average: string
+  ratingLabel: (rating: number) => string
+  readings: string
+  more: string
+  less: string
+  sourceName: (name: string) => string
+}
+
+const { book, labels, lang } = Astro.props as { book: ShelfEntry, labels: Labels, lang: string }
+const filename = book.cover?.split('/').pop()
+const cover = filename && existsSync(join(process.cwd(), 'public/bookshelf/covers', filename))
+  ? `/bookshelf/covers/${filename}`
+  : book.cover
+const { primary: mainSource, id, tags } = bookMetadata(book.sources)
+const otherEdition = book.sources.find(source => source !== mainSource)
+const { readings } = book
+const [first, second] = readings
+const average = first?.rating != null && second?.rating != null ? (first.rating + second.rating) / 2 : null
+---
+<li class="book" {id} data-status={book.status} data-tags={JSON.stringify(tags)}
+  data-title={book.title} data-title-alt={book.titleAlt} data-author={book.author}>
+  <div class="cover-frame" aria-hidden="true">
+    <div class="cover-fallback"><span>{book.title}</span></div>
+    {cover && <img class="cover" src={cover} alt="" width="92" height="138" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true" />}
+  </div>
+  <div>
+    <h2 class="book-title">
+      <a href={mainSource.url}>{book.title}</a>
+      {otherEdition && <span class="zh">/ <a href={otherEdition.url}>{book.titleAlt ?? otherEdition.name}</a></span>}
+    </h2>
+    <p class="byline">
+      <span class="book-author">{book.author}</span>
+      {average !== null && <span class="average">{labels.average} <strong>{average}/5</strong></span>}
+    </p>
+    {readings.length > 0
+      ? <div class:list={['readings', { paired: readings.length > 1 }]} aria-label={labels.readings}>
+          {readings.map(reading => <div class="reading">
+            <div class="reading-meta">
+              <a class="reading-source" href={reading.url}>{reading.name === '豆瓣' ? labels.doubanRead : labels.goodreadsRead}</a>
+              {reading.rating != null && <span class="score" aria-label={labels.ratingLabel(reading.rating)}><span aria-hidden="true">★</span> {reading.rating}/5</span>}
+              {reading.dates.length > 0 && <span class="reading-date">
+                {reading.dateKind === 'added' ? labels.addedOn : labels.finishedOn}
+                {reading.dates.map((date, i) => <>{i > 0 && (lang === 'en' ? ', ' : '、')}<time datetime={date}>{date}</time></>)}
+              </span>}
+            </div>
+            {reading.comment && <Review comment={reading.comment} labels={labels} />}
+          </div>)}
+        </div>
+      : <>
+          <div class="badges">
+            <span class={'badge status-' + book.status}>{labels[book.status as 'reading' | 'read' | 'to-read']}</span>
+            {book.rating && <span class="stars" aria-label={labels.ratingLabel(book.rating)}><span aria-hidden="true">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span> {book.rating}/5</span>}
+            {book.date && <span class="badge">{book.date}</span>}
+          </div>
+          {book.comment && <Review comment={book.comment} labels={labels} />}
+          <div class="sources">
+            {(book.sources as { name: string, url: string, status: string }[]).map((source, index) => <>{index > 0 && <span class="delimiter" aria-hidden="true">·</span>}<a href={source.url}>{labels.sourceName(source.name)}{book.statusConflict && ' · ' + labels[source.status as 'reading' | 'read' | 'to-read']}</a></>)}
+          </div>
+        </>}
+    {tags.length > 0 && <ul class="book-tags" aria-label="Book tags">
+      {tags.map(tag => <li><span aria-hidden="true">#</span>{tag}</li>)}
+    </ul>}
+  </div>
+</li>

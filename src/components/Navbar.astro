@@ -1,6 +1,5 @@
 ---
 import { ui } from '@/i18n/ui'
-import { getBookshelfUrl } from '@/utils/bookshelf'
 import { getPageInfo } from '@/utils/page'
 
 const { currentLang, isHome, isPost, isTag, isAbout, isProjects, getLocalizedPath } = getPageInfo(Astro.url.pathname)
@@ -9,6 +8,8 @@ const currentUI = ui[currentLang as keyof typeof ui] ?? {}
 const isPostActive = isHome || isPost
 const isTagActive = isTag
 const isAboutActive = isAbout
+const path = Astro.url.pathname.replace(/\/$/, '')
+const isBookshelfActive = path === '/bookshelf' || path === `/${currentLang}/bookshelf`
 
 function getNavItemClass(isActive: boolean) {
   return isActive
@@ -28,10 +29,9 @@ const navItems = [
     className: getNavItemClass(isTagActive),
   },
   {
-    href: getBookshelfUrl(Astro.url.pathname),
+    href: getLocalizedPath('/bookshelf/'),
     label: currentUI.bookshelf,
-    reload: true,
-    className: getNavItemClass(false),
+    className: getNavItemClass(isBookshelfActive),
   },
   {
     href: getLocalizedPath('/about/'),
@@ -59,8 +59,8 @@ const navItems = [
       <li>
         <a
           href={item.href}
-          data-astro-reload={item.reload}
           class={item.className}
+          aria-current={item.label === currentUI.bookshelf && isBookshelfActive ? 'page' : undefined}
         >
           {item.label}
         </a>
