@@ -13,11 +13,9 @@
  * `prefers-reduced-motion`, or the document's `motion-reduced` class, leaves
  * settled snow, a still summer mist, and no spring or autumn motion.
  *
- * Christmas decorations are not part of this canvas. They are a few CSS/SVG
- * ornaments drawn on top of winter only, on December 24 and 25. Season months
- * follow the visitor's local calendar. Christmas uses Asia/Shanghai, because
- * this calendar has no timezone. `?christmas=1` previews the ornaments during
- * winter and is not linked from the page.
+ * Christmas pairs larger, slower snowflakes with the homepage SVGs on
+ * December 24 and 25 in Asia/Shanghai. Seasons follow the visitor's local
+ * calendar. The unlinked `?christmas=1` preview works during winter only.
  */
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn'
@@ -241,7 +239,39 @@ function countForArea(view: View, areaPerItem: number, min: number, max: number)
   return clamp(Math.round((view.width * view.height) / areaPerItem), min, max)
 }
 
-function createWinter(view: View): WinterScene {
+/** Draw the six branches once at 2× the largest flake size. */
+function createSnowflake(color: string): HTMLCanvasElement | null {
+  const stamp = document.createElement('canvas')
+  stamp.width = 48
+  stamp.height = 48
+  const ctx = stamp.getContext('2d')
+  if (!ctx)
+    return null
+
+  ctx.translate(24, 24)
+  ctx.lineWidth = 3
+  ctx.lineCap = 'round'
+  ctx.lineJoin = 'round'
+  ctx.strokeStyle = color
+  ctx.beginPath()
+  for (let arm = 0; arm < 6; arm++) {
+    ctx.moveTo(0, -5)
+    ctx.lineTo(0, -22)
+    ctx.moveTo(-6, -17)
+    ctx.lineTo(0, -11)
+    ctx.lineTo(6, -17)
+    ctx.moveTo(0, -5)
+    ctx.rotate(Math.PI / 3)
+    ctx.lineTo(0, -5)
+  }
+  ctx.stroke()
+  return stamp
+}
+
+function createWinter(view: View, christmas: boolean): WinterScene {
+  const snowflakes = christmas
+    ? { light: createSnowflake('#768aac'), dark: createSnowflake('#ecf2fc') }
+    : null
   let flakes: Flake[] = []
   let ground = new Float32Array(0)
   let cell = 4
@@ -268,10 +298,14 @@ function createWinter(view: View): WinterScene {
 
   function spawn(anywhere: boolean): Flake {
     const depth = Math.random()
+    // Seed the sparser Christmas flakes in view from the first frame.
+    const top = christmas ? 0 : -view.height
     return {
       x: randomBetween(-40, view.width + 40),
-      y: anywhere ? randomBetween(-view.height, view.height) : randomBetween(-60, -8),
-      r: 0.9 + depth * (view.mobile ? 1.8 : 2.4),
+      y: anywhere ? randomBetween(top, view.height) : randomBetween(-60, -8),
+      r: christmas
+        ? 6 + depth * (view.mobile ? 4 : 6)
+        : 0.9 + depth * (view.mobile ? 1.8 : 2.4),
       vy: 22 + depth * 48,
       sway: randomBetween(0.4, 1.2),
       phase: randomBetween(0, Math.PI * 2),
@@ -430,7 +464,9 @@ function createWinter(view: View): WinterScene {
 
   return {
     init() {
-      const count = countForArea(view, 9000, 40, view.mobile ? 70 : 190)
+      const count = christmas
+        ? countForArea(view, 18000, 24, view.mobile ? 40 : 100)
+        : countForArea(view, 9000, 40, view.mobile ? 70 : 190)
       flakes = Array.from({ length: count }, () => spawn(true))
       cell = groundCell()
       const columns = Math.ceil(view.width / cell) + 1
@@ -452,7 +488,9 @@ function createWinter(view: View): WinterScene {
       cap.top = rect.top
       cap.left = rect.left
     },
-    update(dt: number) {
+    update(elapsed: number) {
+      // Keep the same drift trajectory at half speed on Christmas.
+      const dt = christmas ? elapsed * 0.5 : elapsed
       time += dt
       const wind = 14 + 10 * Math.sin(time * 0.23)
       const groundMax = view.mobile ? 18 : 34
@@ -494,14 +532,25 @@ function createWinter(view: View): WinterScene {
     },
     draw() {
       const dark = isDark()
-      const flakeColor = dark ? '236,242,252' : '118,138,172'
       const ctx = view.back
+      const stamp = dark ? snowflakes?.dark : snowflakes?.light
 
-      for (const flake of flakes) {
-        ctx.beginPath()
-        ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2)
-        ctx.fillStyle = rgba(flakeColor, dark ? flake.a * 0.9 : flake.a * 0.85)
-        ctx.fill()
+      if (stamp) {
+        ctx.save()
+        for (const { x, y, r, a } of flakes) {
+          ctx.globalAlpha = a * (dark ? 0.6 : 0.8)
+          ctx.drawImage(stamp, x - r, y - r, 2 * r, 2 * r)
+        }
+        ctx.restore()
+      }
+      else {
+        const flakeColor = dark ? '236,242,252' : '118,138,172'
+        for (const flake of flakes) {
+          ctx.beginPath()
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2)
+          ctx.fillStyle = rgba(flakeColor, dark ? flake.a * 0.9 : flake.a * 0.85)
+          ctx.fill()
+        }
       }
 
       drawPile(ctx, ground, cell, 0, value => view.height - value, dark, false, view.height)
@@ -1068,8 +1117,8 @@ function createSpring(view: View): Scene {
   }
 }
 
-function createScene(season: Season, view: View): { scene: Scene, winter: WinterScene } {
-  const winter = createWinter(view)
+function createScene(season: Season, view: View, christmas: boolean): { scene: Scene, winter: WinterScene } {
+  const winter = createWinter(view, christmas)
   const scenes: Record<Season, Scene> = {
     winter,
     spring: createSpring(view),
@@ -1101,7 +1150,7 @@ export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: 
     back,
     front,
   }
-  const { scene, winter } = createScene(season, view)
+  const { scene, winter } = createScene(season, view, christmas)
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   let disposed = false

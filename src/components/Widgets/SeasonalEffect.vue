@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref } from 'vue'
+import houses from '@/assets/christmas/houses.svg?url&no-inline'
 import sleigh from '@/assets/christmas/sleigh.svg?url&no-inline'
 import tree from '@/assets/christmas/tree.svg?url&no-inline'
 import { christmasDecorationsEnabled, mountSeasonalEffect } from './seasonalEffect'
@@ -46,20 +47,36 @@ onBeforeUnmount(() => {
       <img class="christmas-tree" :src="tree" alt="">
     </div>
   </Teleport>
+  <Teleport v-if="showChristmas" to="footer">
+    <img class="christmas-houses" :src="houses" width="224" height="72" alt="" aria-hidden="true">
+  </Teleport>
 </template>
 
 <style scoped>
-.christmas-decorations {
-  position: relative;
-  height: 0;
+.christmas-decorations,
+.christmas-houses {
   pointer-events: none;
   user-select: none;
   /* Embedded SVG palettes follow the blog theme, including manual changes. */
   color-scheme: light;
 }
 
-:global(html.dark .christmas-decorations) {
+:global(html.dark .christmas-decorations),
+:global(html.dark .christmas-houses) {
   color-scheme: dark;
+}
+
+.christmas-decorations {
+  position: relative;
+  height: 0;
+}
+
+.christmas-houses {
+  display: block;
+  width: min(14rem, 100%);
+  height: auto;
+  /* Extend into the mobile layout's bottom padding to meet the snow. */
+  margin: 1rem auto -2.5rem;
 }
 
 .christmas-sleigh,
@@ -81,6 +98,13 @@ onBeforeUnmount(() => {
 }
 
 @media (min-width: 1024px) {
+  /* Use the space below the fixed footer without shifting its links. */
+  .christmas-houses {
+    position: absolute;
+    bottom: -5rem;
+    margin: 0;
+  }
+
   .christmas-tree {
     right: -2rem;
     bottom: 0.5rem;
