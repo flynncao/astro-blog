@@ -1,0 +1,200 @@
+---
+import catalog from '@/data/bookshelf-catalog.json'
+import Book from '@/components/bookshelf/Book.astro'
+import { defaultLocale, moreLocales } from '@/config'
+import Layout from '@/layouts/Layout.astro'
+import { dateStamp, shelfEntry } from '@/lib/readings'
+import '@/styles/bookshelf.css'
+
+export async function getStaticPaths() {
+  type PathItem = {
+    params: { bookshelf: string }
+    props: { lang: string }
+  }
+
+  const paths: PathItem[] = []
+
+  // Default locale
+  paths.push({
+    params: { bookshelf: 'bookshelf/' },
+    props: { lang: defaultLocale },
+  })
+
+  // More locales
+  moreLocales.forEach((lang: string) => {
+    paths.push({
+      params: { bookshelf: `${lang}/bookshelf/` },
+      props: { lang },
+    })
+  })
+
+  return paths
+}
+
+const { lang } = Astro.props
+const isEnglish = lang === 'en'
+
+const statusLabels = isEnglish
+  ? { all: 'All', reading: 'Reading', read: 'Read', 'to-read': 'Want to read' }
+  : { all: '全部', reading: '在读', read: '读过', 'to-read': '想读' }
+
+const labels = {
+  ...statusLabels,
+  ...(isEnglish
+    ? {
+        title: 'Bookshelf',
+        doubanRead: 'Read on Douban',
+        goodreadsRead: 'Read on Goodreads',
+        finishedOn: 'Finished ',
+        addedOn: 'Added ',
+        average: 'Average rating',
+        ratingLabel: (rating: number) => `Rating ${rating} / 5`,
+        readings: 'Reading records',
+        more: 'Show more',
+        less: 'Show less',
+        sourceName: (name: string) => name === '豆瓣' ? 'Douban' : name,
+        searchLabel: 'Find books by Douban or Goodreads tag',
+        placeholder: 'Tag, title, or author',
+        search: 'Search',
+        empty: 'No matching books',
+        clear: 'Clear filter',
+        filterLabel: 'Filter by reading status',
+        tagNote: 'Tag: ',
+        queryNote: 'Search: ',
+        noteSeparator: ' · ',
+        count: (total: number, read: number, reading: number, toRead: number) =>
+          `${total} books · Read ${read} · Reading ${reading} · Want to read ${toRead}`,
+        result: (status: string, visible: number) => `${status}, ${visible} ${visible === 1 ? 'book' : 'books'}`,
+      }
+    : {
+        title: '书架',
+        doubanRead: '豆瓣已读',
+        goodreadsRead: 'Goodreads 已读',
+        finishedOn: '读完于 ',
+        addedOn: '添加于 ',
+        average: '平均评分',
+        ratingLabel: (rating: number) => `评分 ${rating} / 5`,
+        readings: '已读记录',
+        more: '展开全文',
+        less: '收起全文',
+        sourceName: (name: string) => name,
+        searchLabel: '按豆瓣或 Goodreads 标签查书',
+        placeholder: '标签、书名或作者',
+        search: '搜索',
+        empty: '没有找到匹配的书',
+        clear: '清除筛选',
+        filterLabel: '按阅读状态筛选',
+        tagNote: '标签：',
+        queryNote: '搜索：',
+        noteSeparator: ' · ',
+        count: (total: number, read: number, reading: number, toRead: number) =>
+          `共 ${total} 本 · 读过 ${read} · 在读 ${reading} · 想读 ${toRead}`,
+        result: (status: string, visible: number) => `${status}，共 ${visible} 本`,
+      }),
+}
+
+const books = catalog.books.map(shelfEntry).sort((a, b) => (dateStamp(b.date) || 0) - (dateStamp(a.date) || 0))
+const counts = { all: books.length, reading: 0, read: 0, 'to-read': 0 }
+for (const book of books) counts[book.status as keyof typeof counts]++
+const selfPath = isEnglish ? '/en/bookshelf/' : '/bookshelf/'
+---
+
+<Layout>
+  <div class="shelf" data-shelf
+    data-tag-note={labels.tagNote} data-query-note={labels.queryNote} data-note-separator={labels.noteSeparator}
+    data-result-template={isEnglish ? 'en' : 'zh'}>
+    <header class="page-head">
+      <div class="uno-decorative-line"></div>
+      <h1>{labels.title}</h1>
+      <p class="meta-line">{labels.count(counts.all, counts.read, counts.reading, counts['to-read'])}</p>
+    </header>
+
+    <form class="shelf-search" role="search" method="get" action={selfPath}>
+      <label for="shelf-input">{labels.searchLabel}</label>
+      <div class="shelf-search-row">
+        <input id="shelf-input" type="search" name="q" placeholder={labels.placeholder} autocomplete="off" />
+        <button type="submit">{labels.search}</button>
+      </div>
+    </form>
+
+    <div class="toolbar">
+      <div class="filters" role="group" aria-label={labels.filterLabel}>
+        {Object.entries(statusLabels).map(([value, label]) => <button class="chip" type="button" data-filter={value} aria-controls="book-list" aria-pressed={value === 'all' ? 'true' : 'false'}>{label}</button>)}
+      </div>
+      <p id="search-note" hidden><span></span> · <a href={selfPath} data-clear>{labels.clear}</a></p>
+    </div>
+    <p class="sr-only" role="status" id="results"></p>
+    <p id="no-matches" hidden>{labels.empty}</p>
+    <ul class="book-list" id="book-list">{books.map(book => <Book {book} {labels} {lang} />)}</ul>
+  </div>
+</Layout>
+
+<script>
+  function setupShelf() {
+    const found = document.querySelector<HTMLElement>('[data-shelf]')
+    if (!found || found.dataset.ready)
+      return
+    const shelf: HTMLElement = found
+    shelf.dataset.ready = 'true'
+
+    const chips = Array.from(shelf.querySelectorAll<HTMLButtonElement>('[data-filter]'))
+    const form = shelf.querySelector<HTMLFormElement>('.shelf-search')!
+    const input = shelf.querySelector<HTMLInputElement>('#shelf-input')!
+    const note = shelf.querySelector<HTMLElement>('#search-note')!
+    const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
+    const stripHash = (value: string) => value.replace(/^#/, '').trim()
+    const params = new URLSearchParams(location.search)
+    const tag = stripHash(normalize(params.get('tag')))
+    input.value = params.get('q') ?? ''
+
+    const entries = Array.from(shelf.querySelectorAll<HTMLElement>('#book-list > li'), (entry) => {
+      const { tags, title, titleAlt, author } = entry.dataset
+      const bookTags = (JSON.parse(tags ?? '[]') as string[]).map(value => stripHash(normalize(value)))
+      return { entry, bookTags, fields: [...bookTags, title, titleAlt, author] }
+    })
+
+    let status = 'all'
+
+    function apply() {
+      const query = stripHash(normalize(input.value))
+      let visible = 0
+      for (const { entry, bookTags, fields } of entries) {
+        const matches = (!tag || bookTags.includes(tag))
+          && (!query || fields.some(value => normalize(value).includes(query)))
+        entry.hidden = !matches || (status !== 'all' && entry.dataset.status !== status)
+        if (!entry.hidden) visible++
+      }
+      for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.filter === status))
+      const parts = [tag && shelf.dataset.tagNote + tag, query && shelf.dataset.queryNote + query].filter(Boolean)
+      note.querySelector('span')!.textContent = parts.join(shelf.dataset.noteSeparator)
+      note.hidden = parts.length === 0
+      shelf.querySelector<HTMLElement>('#no-matches')!.hidden = visible > 0
+      const active = chips.find(chip => chip.dataset.filter === status)!
+      shelf.querySelector('#results')!.textContent = shelf.dataset.resultTemplate === 'en'
+        ? `${active.textContent}, ${visible} ${visible === 1 ? 'book' : 'books'}`
+        : `${active.textContent}，共 ${visible} 本`
+      const url = new URL(location.href)
+      if (query)
+        url.searchParams.set('q', input.value.trim())
+      else
+        url.searchParams.delete('q')
+      history.replaceState(history.state, '', url)
+    }
+
+    input.addEventListener('input', apply)
+    form.addEventListener('submit', (event) => {
+      event.preventDefault()
+      apply()
+    })
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        status = chip.dataset.filter!
+        apply()
+      })
+    }
+    apply()
+  }
+
+  setupShelf()
+  document.addEventListener('astro:page-load', setupShelf)
+</script>

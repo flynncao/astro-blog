@@ -1,5 +1,4 @@
 ---
-import BookshelfSearch from '@/components/BookshelfSearch.astro'
 import PostList from '@/components/PostList.astro'
 import { defaultLocale, moreLocales } from '@/config'
 import Layout from '@/layouts/Layout.astro'
@@ -37,7 +36,6 @@ const postsByYear = await getPostsByYear(lang)
 ---
 
 <Layout showSeasonalEffect={true}>
-  <BookshelfSearch {lang} />
   <!-- Pinned Posts -->
   {pinnedPosts.length > 0 && (
     <section class="mb-7.5">

@@ -1,0 +1,9 @@
+---
+const { comment, labels } = Astro.props as { comment: string, labels: { more: string, less: string } }
+---
+{comment.length > 160
+  ? <details class="review">
+      <summary><span class="review-excerpt">{comment.slice(0, 140)}… </span><span class="more">{labels.more}</span><span class="less">{labels.less}</span></summary>
+      <p class="note">{comment}</p>
+    </details>
+  : <p class="note">{comment}</p>}
