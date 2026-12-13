@@ -12,6 +12,12 @@
  *
  * `prefers-reduced-motion`, or the document's `motion-reduced` class, leaves
  * settled snow, a still summer mist, and no spring or autumn motion.
+ *
+ * Christmas decorations are not part of this canvas. They are a few CSS/SVG
+ * ornaments drawn on top of winter only, on December 24 and 25. Season months
+ * follow the visitor's local calendar. Christmas uses Asia/Shanghai, because
+ * this calendar has no timezone. `?christmas=1` previews the ornaments during
+ * winter and is not linked from the page.
  */
 
 export type Season = 'winter' | 'spring' | 'summer' | 'autumn'
@@ -172,6 +178,35 @@ export function seasonForDate(date: Date): Season {
   if (month >= 9 && month <= 11)
     return 'autumn'
   return 'winter'
+}
+
+/**
+ * Christmas Eve and Christmas Day. Asia/Shanghai, not the local season clock:
+ * `seasonForDate` uses `Date#getMonth` and has no named timezone.
+ */
+export const CHRISTMAS_TIME_ZONE = 'Asia/Shanghai'
+
+export function isChristmasDay(date: Date): boolean {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: CHRISTMAS_TIME_ZONE,
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date)
+  const month = Number(parts.find(part => part.type === 'month')?.value)
+  const day = Number(parts.find(part => part.type === 'day')?.value)
+  return month === 12 && (day === 24 || day === 25)
+}
+
+/** Hidden preview. Only the exact query `christmas=1` turns decorations on early. */
+export function isChristmasPreview(search: string): boolean {
+  return new URLSearchParams(search).get('christmas') === '1'
+}
+
+/** Winter snow plus December 24–25, or `?christmas=1` while it is still winter. */
+export function christmasDecorationsEnabled(date: Date, search: string): boolean {
+  if (seasonForDate(date) !== 'winter')
+    return false
+  return isChristmasPreview(search) || isChristmasDay(date)
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -1053,8 +1088,11 @@ export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: 
   const back: CanvasRenderingContext2D = backContext
   const front: CanvasRenderingContext2D = frontContext
 
-  const season = seasonForDate(new Date())
+  const now = new Date()
+  const season = seasonForDate(now)
+  const christmas = christmasDecorationsEnabled(now, window.location.search)
   backCanvas.dataset.season = season
+  backCanvas.dataset.christmas = christmas ? '1' : '0'
 
   const view: View = {
     width: 0,
