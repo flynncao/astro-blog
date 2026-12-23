@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-13T06:09:52+00:00",
+  "updated": "2026-12-23T21:08:37+00:00",
   "books": [
     {
       "title": "Siddhartha",
@@ -2516,7 +2516,7 @@
       "rating": 4,
       "date": "2019-09-26",
       "comment": null,
-      "cover": "https://img3.doubanio.com/view/subject/s/public/s1146040.jpg",
+      "cover": "https://img3.doubanio.com/view/subject/s/public/s35536797.jpg",
       "sources": [
         {
           "name": "豆瓣",
@@ -2904,6 +2904,46 @@
           "status": "read",
           "rating": 4,
           "date": "2018-12-30",
+          "tags": []
+        }
+      ]
+    },
+    {
+      "title": "如何成为不完美主义者",
+      "titleAlt": null,
+      "author": "[美] 斯蒂芬·盖斯",
+      "status": "reading",
+      "rating": null,
+      "date": "2026-12-22",
+      "comment": null,
+      "cover": "https://img9.doubanio.com/view/subject/s/public/s33846346.jpg",
+      "sources": [
+        {
+          "name": "豆瓣",
+          "url": "https://book.douban.com/subject/35390276/",
+          "status": "reading",
+          "rating": null,
+          "date": "2026-12-22",
+          "tags": []
+        }
+      ]
+    },
+    {
+      "title": "穷查理宝典",
+      "titleAlt": null,
+      "author": "Charlie T. Munger、Peter D. Kaufman",
+      "status": "reading",
+      "rating": null,
+      "date": "2026-12-22",
+      "comment": null,
+      "cover": "https://img3.doubanio.com/view/subject/s/public/s28875892.jpg",
+      "sources": [
+        {
+          "name": "豆瓣",
+          "url": "https://book.douban.com/subject/26831789/",
+          "status": "reading",
+          "rating": null,
+          "date": "2026-12-22",
           "tags": []
         }
       ]
