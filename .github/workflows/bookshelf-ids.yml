@@ -1,0 +1,31 @@
+name: Preserve bookshelf IDs
+
+# The external catalog sync only commits data and covers. Record new IDs and
+# aliases here, using the same resolver as the static build of that snapshot.
+on:
+  push:
+    branches: [master]
+    paths: [src/data/bookshelf-catalog.json]
+
+permissions:
+  contents: write
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - run: node scripts/update-bookshelf-ids.ts
+      - run: node --test scripts/bookshelf-ids.test.ts
+      - run: |
+          git add -- src/data/bookshelf-ids.json
+          if ! git diff --cached --quiet; then
+            git config user.name Majimay
+            git config user.email realflynncao@gmail.com
+            git commit -m "Record permanent bookshelf IDs"
+            git push origin HEAD:master
+          fi

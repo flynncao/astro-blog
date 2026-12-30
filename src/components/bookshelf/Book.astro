@@ -1,14 +1,13 @@
 ---
+import type { BookEntry } from '@/lib/bookshelf'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
-import { bookMetadata } from '@/lib/book-metadata'
-import type { ShelfEntry } from '@/lib/readings'
+import process from 'node:process'
+import CheckIcon from '@/assets/icons/copy-sucess.svg'
+import LinkIcon from '@/assets/icons/heading-anchor.svg'
 import Review from './Review.astro'
 
-interface Labels {
-  reading: string
-  read: string
-  'to-read': string
+interface Labels extends Record<BookEntry['status'], string> {
   doubanRead: string
   goodreadsRead: string
   finishedOn: string
@@ -19,61 +18,112 @@ interface Labels {
   more: string
   less: string
   sourceName: (name: string) => string
+  copy: string
+  open: string
+  tags: string
 }
 
-const { book, labels, lang } = Astro.props as { book: ShelfEntry, labels: Labels, lang: string }
+interface Props {
+  book: BookEntry
+  labels: Labels
+  lang: string
+  root: string
+  expanded?: boolean
+}
+
+const { book, labels, lang, root, expanded = false } = Astro.props
 const filename = book.cover?.split('/').pop()
 const cover = filename && existsSync(join(process.cwd(), 'public/bookshelf/covers', filename))
   ? `/bookshelf/covers/${filename}`
   : book.cover
-const { primary: mainSource, id, tags } = bookMetadata(book.sources)
-const otherEdition = book.sources.find(source => source !== mainSource)
-const { readings } = book
+const { primary, id, tags, readings } = book
+const otherEdition = book.sources.find(source => source !== primary)
 const [first, second] = readings
 const average = first?.rating != null && second?.rating != null ? (first.rating + second.rating) / 2 : null
+const firstReview = readings.find(reading => reading.comment)
+const hasReview = readings.length ? !!firstReview : !!book.comment
+const path = `${root}${id}/`
+const permalink = path + (hasReview ? '#review' : '')
 ---
-<li class="book" {id} data-status={book.status} data-tags={JSON.stringify(tags)}
-  data-title={book.title} data-title-alt={book.titleAlt} data-author={book.author}>
+<li class="book" {id} data-status={book.status}>
   <div class="cover-frame" aria-hidden="true">
     <div class="cover-fallback"><span>{book.title}</span></div>
-    {cover && <img class="cover" src={cover} alt="" width="92" height="138" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.hidden=true" />}
+    {cover && <img class="cover" src={cover} alt="" width="92" height="138" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.setAttribute('hidden', '')" />}
   </div>
   <div>
-    <h2 class="book-title">
-      <a href={mainSource.url}>{book.title}</a>
-      {otherEdition && <span class="zh">/ <a href={otherEdition.url}>{book.titleAlt ?? otherEdition.name}</a></span>}
-    </h2>
+    <div class="book-title-row">
+      <h2 class="book-title">
+        <a href={primary.url}>{book.title}</a>
+        {otherEdition && <span class="zh">/ <a href={otherEdition.url}>{book.titleAlt ?? labels.sourceName(otherEdition.name)}</a></span>}
+      </h2>
+      <button class="book-copy" type="button" data-copy={permalink} title={labels.copy} aria-label={`${labels.copy} · ${book.title}`}>
+        <LinkIcon aria-hidden="true" fill="currentColor" />
+        <CheckIcon aria-hidden="true" fill="currentColor" />
+      </button>
+    </div>
     <p class="byline">
       <span class="book-author">{book.author}</span>
       {average !== null && <span class="average">{labels.average} <strong>{average}/5</strong></span>}
     </p>
     {readings.length > 0
-      ? <div class:list={['readings', { paired: readings.length > 1 }]} aria-label={labels.readings}>
-          {readings.map(reading => <div class="reading">
-            <div class="reading-meta">
-              <a class="reading-source" href={reading.url}>{reading.name === '豆瓣' ? labels.doubanRead : labels.goodreadsRead}</a>
-              {reading.rating != null && <span class="score" aria-label={labels.ratingLabel(reading.rating)}><span aria-hidden="true">★</span> {reading.rating}/5</span>}
-              {reading.dates.length > 0 && <span class="reading-date">
-                {reading.dateKind === 'added' ? labels.addedOn : labels.finishedOn}
-                {reading.dates.map((date, i) => <>{i > 0 && (lang === 'en' ? ', ' : '、')}<time datetime={date}>{date}</time></>)}
-              </span>}
-            </div>
-            {reading.comment && <Review comment={reading.comment} labels={labels} />}
-          </div>)}
+      ? (
+        <div class:list={['readings', { paired: readings.length > 1 }]} aria-label={labels.readings}>
+          {readings.map((reading) => {
+            const source = reading.name === '豆瓣' ? 'douban' : 'goodreads'
+            const anchor = readings.length > 1 ? `review-${source}` : 'review'
+            return (
+              <div class="reading" id={expanded ? `review-${source}` : undefined}>
+                {!expanded && (
+                  <a
+                    class="record-link"
+                    href={`${path}#${anchor}`}
+                    data-astro-prefetch="false"
+                    aria-label={`${labels.open} · ${book.title} · ${labels.sourceName(reading.name)}`}
+                  />
+                )}
+                <div id={expanded && reading === (firstReview ?? first) ? 'review' : undefined}>
+                  <div class="reading-meta">
+                    <a class="reading-source" href={reading.url}>{reading.name === '豆瓣' ? labels.doubanRead : labels.goodreadsRead}</a>
+                    {reading.rating != null && <span class="score" aria-label={labels.ratingLabel(reading.rating)}><span aria-hidden="true">★</span> {reading.rating}/5</span>}
+                    {reading.dates.length > 0 && (
+                      <span class="reading-date">
+                        {reading.dateKind === 'added' ? labels.addedOn : labels.finishedOn}
+                        {reading.dates.map((date, i) => <>{i > 0 && (lang === 'en' ? ', ' : '、')}<time datetime={date}>{date}</time></>)}
+                      </span>
+                    )}
+                  </div>
+                  {reading.comment && <Review comment={reading.comment} {labels} {expanded} />}
+                </div>
+              </div>
+            )
+          })}
         </div>
-      : <>
-          <div class="badges">
-            <span class={'badge status-' + book.status}>{labels[book.status as 'reading' | 'read' | 'to-read']}</span>
-            {book.rating && <span class="stars" aria-label={labels.ratingLabel(book.rating)}><span aria-hidden="true">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span> {book.rating}/5</span>}
-            {book.date && <span class="badge">{book.date}</span>}
+      )
+      : (
+        <>
+          <div class="reading" id={expanded && hasReview ? 'review' : undefined}>
+            {!expanded && <a class="record-link" href={permalink} data-astro-prefetch="false" aria-label={`${labels.open} · ${book.title}`} />}
+            <div class="badges">
+              <span class={`badge status-${book.status}`}>{labels[book.status]}</span>
+              {book.rating && <span class="stars" aria-label={labels.ratingLabel(book.rating)}><span aria-hidden="true">{'★'.repeat(book.rating)}{'☆'.repeat(5 - book.rating)}</span> {book.rating}/5</span>}
+              {book.date && <span class="badge">{book.date}</span>}
+            </div>
+            {book.comment && <Review comment={book.comment} {labels} {expanded} />}
           </div>
-          {book.comment && <Review comment={book.comment} labels={labels} />}
           <div class="sources">
-            {(book.sources as { name: string, url: string, status: string }[]).map((source, index) => <>{index > 0 && <span class="delimiter" aria-hidden="true">·</span>}<a href={source.url}>{labels.sourceName(source.name)}{book.statusConflict && ' · ' + labels[source.status as 'reading' | 'read' | 'to-read']}</a></>)}
+            {book.sources.map((source, index) => (
+              <>
+                {index > 0 && <span class="delimiter" aria-hidden="true">·</span>}
+                <a href={source.url}>{labels.sourceName(source.name)}{book.statusConflict && ` · ${labels[source.status]}`}</a>
+              </>
+            ))}
           </div>
-        </>}
-    {tags.length > 0 && <ul class="book-tags" aria-label="Book tags">
-      {tags.map(tag => <li><span aria-hidden="true">#</span>{tag}</li>)}
-    </ul>}
+        </>
+      )}
+    {tags.length > 0 && (
+      <ul class="book-tags" aria-label={labels.tags}>
+        {tags.map(tag => <li><span aria-hidden="true">#</span>{tag}</li>)}
+      </ul>
+    )}
   </div>
 </li>

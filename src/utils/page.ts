@@ -43,6 +43,7 @@ export function getPageInfo(path: string) {
   const isTag = isTagPage(path)
   const isAbout = isAboutPage(path)
   const isProjects = isProjectsPage(path)
+  const isBookshelf = `${path}/`.startsWith(getLocalizedPath('/bookshelf/', currentLang))
 
   return {
     currentLang,
@@ -51,6 +52,7 @@ export function getPageInfo(path: string) {
     isTag,
     isAbout,
     isProjects,
+    isBookshelf,
     getLocalizedPath: (targetPath: string) =>
       getLocalizedPath(targetPath, currentLang),
   }
