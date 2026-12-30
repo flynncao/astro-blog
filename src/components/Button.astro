@@ -2,11 +2,13 @@
 import LanguageSwitcherIcon from '@/assets/icons/language-switcher.svg'
 import ThemeToggleIcon from '@/assets/icons/theme-toggle.svg'
 import { moreLocales, themeConfig } from '@/config'
+import { getLangFromPath } from '@/i18n/lang'
 import { getNextGlobalLangPath, getNextSupportedLangPath, getTagsListLangPath } from '@/i18n/path'
 import { isPostPage, isTagPage } from '@/utils/page'
 
 interface Props {
   supportedLangs: string[]
+  showSeasonalEffect: boolean
 }
 
 const {
@@ -14,7 +16,7 @@ const {
   dark: { background: darkMode },
 } = themeConfig.color
 
-const { supportedLangs } = Astro.props
+const { supportedLangs, showSeasonalEffect } = Astro.props
 const currentPath = Astro.url.pathname
 const isPost = isPostPage(currentPath)
 const isTag = isTagPage(currentPath)
@@ -31,7 +33,8 @@ const nextUrl = isTag
 
 <div
   class:list={[
-  'absolute right-7.25vw top-14.6 flex gap-6 min-[823px]:max-lg:right-[calc(50vw-22rem)]',
+  'absolute right-7.25vw top-14.6 flex min-[823px]:max-lg:right-[calc(50vw-22rem)]',
+  showSeasonalEffect ? 'gap-2.5 min-[360px]:gap-3.5 sm:gap-6' : 'gap-6',
   'lg:(fixed bottom-[min(10.27rem+1.92vw,12rem)] right-[max(5rem,calc(50vw-35rem))] top-auto w-14rem)',
 ]}
 >
@@ -61,6 +64,16 @@ const nextUrl = isTag
       fill="currentColor"
     />
   </button>
+
+  {showSeasonalEffect && (
+    <button
+      id="weather-toggle-button"
+      type="button"
+      class="i-ph-cloud-sun aria-[pressed=false]:i-ph-cloud-slash h-4 w-4 c-secondary active:scale-90 hover:c-primary"
+      aria-label={getLangFromPath(currentPath) === 'en' ? 'Seasonal effects' : '季节特效'}
+      aria-pressed="true"
+    />
+  )}
 </div>
 
 <!-- Theme Toggle Script >>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>> -->

@@ -25,11 +25,11 @@ interface Props {
   postDescription?: string
   postSlug?: string
   supportedLangs?: string[]
-  showSeasonalEffect?: boolean
 }
 
-const { postTitle, postDescription, postSlug, supportedLangs = [], showSeasonalEffect = false } = Astro.props
-const { isPost } = getPageInfo(Astro.url.pathname)
+const { postTitle, postDescription, postSlug, supportedLangs = [] } = Astro.props
+const { isHome, isPost } = getPageInfo(Astro.url.pathname)
+const showSeasonalEffect = isHome || isPost
 const fontStyle = themeConfig.global.fontStyle === 'serif' ? 'font-serif' : 'font-sans'
 const MarginBottom = isPost && themeConfig.comment?.enabled
   ? 'mb-10' // Post page with comments
@@ -57,12 +57,12 @@ const MarginBottom = isPost && themeConfig.comment?.enabled
       </main>
       <Footer />
     </div>
-    <Button supportedLangs={supportedLangs} />
+    <Button {supportedLangs} {showSeasonalEffect} />
     <SoundEffect />
     <CodeCopyButton />
     <GithubCard />
     <MediaEmbed />
     <ImageZoom />
-    {showSeasonalEffect && <SeasonalEffect client:load />}
+    {showSeasonalEffect && <SeasonalEffect client:only="vue" {isPost} />}
   </body>
 </html>

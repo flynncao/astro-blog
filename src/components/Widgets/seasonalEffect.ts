@@ -1,5 +1,5 @@
 /**
- * Homepage seasonal canvas, ported from the approved flynncao.uk preview.
+ * Seasonal canvas for the homepage and a lighter background on article pages.
  *
  * Winter stays on until 2027-03-01 (local time). From that morning onward the
  * month decides: March–May spring, June–August summer, September–November
@@ -25,13 +25,16 @@ const WINTER_UNTIL = new Date(2027, 2, 1)
 const MOBILE_MAX_WIDTH = 768
 const MAX_DEVICE_PIXEL_RATIO = 2
 const MAX_FRAME_DELTA_SECONDS = 0.05
+const SNOW_DURATION_MS = 10 * 60 * 1000
+const SNOW_HEIGHT_FRACTION = 0.1
 
 interface View {
   width: number
   height: number
   mobile: boolean
   back: CanvasRenderingContext2D
-  front: CanvasRenderingContext2D
+  front: CanvasRenderingContext2D | null
+  isPost: boolean
 }
 
 interface Scene {
@@ -40,11 +43,9 @@ interface Scene {
   draw: () => void
   /** Settled frame for reduced motion. Omit when the season should stay blank. */
   drawReduced?: () => void
-}
-
-interface WinterScene extends Scene {
-  buildCap: (prefill: boolean) => void
-  syncTitle: () => void
+  /** Only the homepage in winter has snow resting on its title. */
+  buildCap?: (prefill: boolean) => void
+  syncTitle?: () => void
 }
 
 interface SnowCap {
@@ -236,7 +237,22 @@ function titleRect(): DOMRect | null {
 }
 
 function countForArea(view: View, areaPerItem: number, min: number, max: number): number {
-  return clamp(Math.round((view.width * view.height) / areaPerItem), min, max)
+  const count = clamp(Math.round((view.width * view.height) / areaPerItem), min, max)
+  return view.isPost ? Math.round(count * 0.4) : count
+}
+
+// Only winter uses this key. A local calendar day belongs to a single season.
+function snowStart(now: Date): number {
+  try {
+    const saved = Number(localStorage.getItem('snow-start'))
+    if (saved > 0 && saved <= now.getTime() && new Date(saved).toDateString() === now.toDateString())
+      return saved
+    localStorage.setItem('snow-start', String(now.getTime()))
+  }
+  catch {
+    // Fall back to the current page's clock without writing on each frame.
+  }
+  return now.getTime()
 }
 
 /** Draw the six branches once at 2× the largest flake size. */
@@ -268,12 +284,13 @@ function createSnowflake(color: string): HTMLCanvasElement | null {
   return stamp
 }
 
-function createWinter(view: View, christmas: boolean): WinterScene {
+function createWinter(view: View, christmas: boolean, startedAt: number): Scene {
   const snowflakes = christmas
     ? { light: createSnowflake('#768aac'), dark: createSnowflake('#ecf2fc') }
     : null
   let flakes: Flake[] = []
   let ground = new Float32Array(0)
+  let groundDepth = 0
   let cell = 4
   let cap: SnowCap | null = null
   let capTarget = 13
@@ -291,9 +308,11 @@ function createWinter(view: View, christmas: boolean): WinterScene {
     return ends * uneven
   }
 
-  function groundShape(index: number): number {
-    const x = index * cell
-    return 1 + 0.35 * Math.sin(x * 0.011 + 0.7) + 0.18 * Math.sin(x * 0.037 + 2.1)
+  function snowDepth(): number {
+    const max = view.height * SNOW_HEIGHT_FRACTION
+    const dusting = Math.min(max, view.mobile ? 4 : 7)
+    const progress = clamp((Date.now() - startedAt) / SNOW_DURATION_MS, 0, 1)
+    return dusting + (max - dusting) * progress
   }
 
   function spawn(anywhere: boolean): Flake {
@@ -323,6 +342,8 @@ function createWinter(view: View, christmas: boolean): WinterScene {
   }
 
   function buildCap(prefill: boolean): void {
+    if (view.isPost)
+      return
     const rect = titleRect()
     if (!rect) {
       cap = null
@@ -375,18 +396,6 @@ function createWinter(view: View, christmas: boolean): WinterScene {
     }
   }
 
-  function addGround(column: number, amount: number, maxHeight: number): void {
-    for (let offset = -4; offset <= 4; offset++) {
-      const index = column + offset
-      if (index < 0 || index >= ground.length)
-        continue
-
-      const limit = maxHeight * groundShape(index)
-      const weight = Math.exp(-(offset * offset) / 7)
-      ground[index] = Math.min(limit, (ground[index] ?? 0) + amount * weight)
-    }
-  }
-
   function drawPile(
     ctx: CanvasRenderingContext2D,
     values: Float32Array,
@@ -409,6 +418,8 @@ function createWinter(view: View, christmas: boolean): WinterScene {
 
     const bottomY = isCap ? baseY : view.height + 2
     ctx.save()
+    if (!isCap && dark)
+      ctx.globalAlpha = 0.25
     ctx.beginPath()
     ctx.moveTo(left, bottomY)
     for (let index = 0; index < values.length; index++)
@@ -453,27 +464,23 @@ function createWinter(view: View, christmas: boolean): WinterScene {
     ctx.restore()
   }
 
-  function staticFill(): void {
-    const groundMax = view.mobile ? 12 : 22
-    for (let index = 0; index < ground.length; index++)
-      ground[index] = groundMax * groundShape(index) * 0.8
-
-    fillCap(1)
-    flakes = []
-  }
-
   return {
     init() {
       const count = christmas
         ? countForArea(view, 18000, 24, view.mobile ? 40 : 100)
         : countForArea(view, 9000, 40, view.mobile ? 70 : 190)
       flakes = Array.from({ length: count }, () => spawn(true))
+      if (view.isPost)
+        return
       cell = groundCell()
       const columns = Math.ceil(view.width / cell) + 1
       ground = new Float32Array(columns)
-      const dusting = view.mobile ? 4 : 7
-      for (let index = 0; index < columns; index++)
-        ground[index] = dusting * groundShape(index) * 0.7
+      // Fixed profile, scaled by elapsed time so resizes and navigation keep the same snow.
+      for (let index = 0; index < columns; index++) {
+        const x = index * cell
+        ground[index] = (1 + 0.35 * Math.sin(x * 0.011 + 0.7) + 0.18 * Math.sin(x * 0.037 + 2.1)) / 1.53
+      }
+      groundDepth = snowDepth()
       buildCap(true)
     },
     buildCap,
@@ -493,7 +500,8 @@ function createWinter(view: View, christmas: boolean): WinterScene {
       const dt = christmas ? elapsed * 0.5 : elapsed
       time += dt
       const wind = 14 + 10 * Math.sin(time * 0.23)
-      const groundMax = view.mobile ? 18 : 34
+      if (!view.isPost)
+        groundDepth = snowDepth()
 
       for (let index = 0; index < flakes.length; index++) {
         const flake = flakes[index]
@@ -513,11 +521,8 @@ function createWinter(view: View, christmas: boolean): WinterScene {
           }
         }
 
-        const groundIndex = clamp(Math.round(flake.x / cell), 0, ground.length - 1)
-        const groundSurface = view.height - (ground[groundIndex] ?? 0)
+        const groundSurface = view.height - (ground[Math.round(flake.x / cell)] ?? 0) * groundDepth
         if (flake.y + flake.r >= groundSurface) {
-          if (Math.random() < 0.85)
-            addGround(groundIndex, 0.7 + flake.r * 0.45, groundMax)
           flakes[index] = spawn(false)
           continue
         }
@@ -526,7 +531,6 @@ function createWinter(view: View, christmas: boolean): WinterScene {
           flakes[index] = spawn(false)
       }
 
-      relax(ground, 0.08)
       if (cap)
         relax(cap.heights, 0.06)
     },
@@ -553,7 +557,10 @@ function createWinter(view: View, christmas: boolean): WinterScene {
         }
       }
 
-      drawPile(ctx, ground, cell, 0, value => view.height - value, dark, false, view.height)
+      if (!view.front)
+        return
+
+      drawPile(ctx, ground, cell, 0, value => view.height - value * groundDepth, dark, false, view.height)
       if (!cap)
         return
 
@@ -570,7 +577,8 @@ function createWinter(view: View, christmas: boolean): WinterScene {
       )
     },
     drawReduced() {
-      staticFill()
+      fillCap(1)
+      flakes = []
       this.draw()
     },
   }
@@ -580,6 +588,7 @@ function createSummer(view: View): Scene {
   let streaks: RainStreak[] = []
   let ripples: Ripple[] = []
   let mist: MistBlob[] = []
+  const waterDepth = () => clamp(view.height * 0.006, 2, 6)
 
   function resetStreak(streak: RainStreak): void {
     const depth = Math.random()
@@ -593,6 +602,8 @@ function createSummer(view: View): Scene {
   }
 
   function drawMist(): void {
+    if (view.isPost)
+      return
     const dark = isDark()
     const ctx = view.back
     const base = dark ? '120,140,175' : '128,146,176'
@@ -610,6 +621,10 @@ function createSummer(view: View): Scene {
       ctx.fillStyle = radial
       ctx.fillRect(blob.x - blob.r, blob.y - blob.r, blob.r * 2, blob.r * 2)
     }
+
+    const depth = waterDepth()
+    ctx.fillStyle = rgba(base, 0.32)
+    ctx.fillRect(0, view.height - depth, view.width, depth)
   }
 
   return {
@@ -631,7 +646,7 @@ function createSummer(view: View): Scene {
         streaks.push(streak)
       }
       ripples = []
-      mist = Array.from({ length: 5 }, (_, index) => ({
+      mist = Array.from({ length: view.isPost ? 0 : 5 }, (_, index) => ({
         x: randomBetween(0, view.width),
         y: randomBetween(view.height * 0.35, view.height),
         r: randomBetween(view.width * 0.25, view.width * 0.5),
@@ -644,10 +659,10 @@ function createSummer(view: View): Scene {
         streak.x += SUMMER_DX * streak.speed * dt
         streak.y += SUMMER_DY * streak.speed * dt
         if (streak.y - streak.length > view.height) {
-          if (Math.random() < 0.35) {
+          if (!view.isPost && Math.random() < 0.35) {
             ripples.push({
               x: streak.x,
-              y: view.height - randomBetween(0, 26),
+              y: view.height - waterDepth(),
               r: 1,
               max: randomBetween(6, 14) + streak.depth * 6,
               life: 0,
@@ -1006,6 +1021,8 @@ function createSpring(view: View): Scene {
         resetPetal(petal, true)
         petals.push(petal)
       }
+      if (view.isPost)
+        return
       const gustCount = view.mobile ? 3 : 6
       gusts = Array.from({ length: gustCount }, () => newGust(true))
       buildBranches()
@@ -1117,27 +1134,22 @@ function createSpring(view: View): Scene {
   }
 }
 
-function createScene(season: Season, view: View, christmas: boolean): { scene: Scene, winter: WinterScene } {
-  const winter = createWinter(view, christmas)
-  const scenes: Record<Season, Scene> = {
-    winter,
-    spring: createSpring(view),
-    summer: createSummer(view),
-    autumn: createAutumn(view),
+function createScene(season: Season, view: View, christmas: boolean, now: Date): Scene {
+  switch (season) {
+    case 'winter': return createWinter(view, christmas, snowStart(now))
+    case 'spring': return createSpring(view)
+    case 'summer': return createSummer(view)
+    case 'autumn': return createAutumn(view)
   }
-  return { scene: scenes[season], winter }
 }
 
-export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement): () => void {
+export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: HTMLCanvasElement | null, now: Date): () => void {
   const backContext = backCanvas.getContext('2d')
-  const frontContext = frontCanvas.getContext('2d')
-  if (!backContext || !frontContext)
+  const front = frontCanvas?.getContext('2d') ?? null
+  if (!backContext)
     return () => {}
 
   const back: CanvasRenderingContext2D = backContext
-  const front: CanvasRenderingContext2D = frontContext
-
-  const now = new Date()
   const season = seasonForDate(now)
   const christmas = christmasDecorationsEnabled(now, window.location.search)
   backCanvas.dataset.season = season
@@ -1147,10 +1159,11 @@ export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: 
     width: 0,
     height: 0,
     mobile: false,
+    isPost: !frontCanvas,
     back,
     front,
   }
-  const { scene, winter } = createScene(season, view, christmas)
+  const scene = createScene(season, view, christmas, now)
   const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
 
   let disposed = false
@@ -1163,7 +1176,7 @@ export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: 
 
   function clearAll(): void {
     back.clearRect(0, 0, view.width, view.height)
-    front.clearRect(0, 0, view.width, view.height)
+    front?.clearRect(0, 0, view.width, view.height)
   }
 
   function renderStatic(): void {
@@ -1217,33 +1230,35 @@ export function mountSeasonalEffect(backCanvas: HTMLCanvasElement, frontCanvas: 
 
     const pixelRatio = Math.min(window.devicePixelRatio || 1, MAX_DEVICE_PIXEL_RATIO)
     for (const canvas of [backCanvas, frontCanvas]) {
+      if (!canvas)
+        continue
       canvas.width = Math.round(view.width * pixelRatio)
       canvas.height = Math.round(view.height * pixelRatio)
     }
     back.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
-    front.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
+    front?.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0)
     scene.init()
     if (reducedMotion())
       renderStatic()
   }
 
   function refreshWinterCap(): void {
-    if (disposed || season !== 'winter')
+    if (disposed || view.isPost || !scene.buildCap)
       return
 
-    winter.buildCap(false)
+    scene.buildCap(false)
     if (reducedMotion())
       renderStatic()
   }
 
   function onScroll(): void {
-    if (season !== 'winter')
+    if (view.isPost || !scene.syncTitle)
       return
 
-    winter.syncTitle()
+    scene.syncTitle()
     if (reducedMotion() && animationFrame === null) {
       clearAll()
-      winter.draw()
+      scene.draw()
     }
   }
 

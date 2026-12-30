@@ -1,40 +1,75 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watchPostEffect } from 'vue'
 import houses from '@/assets/christmas/houses.svg?url&no-inline'
 import sleigh from '@/assets/christmas/sleigh.svg?url&no-inline'
 import tree from '@/assets/christmas/tree.svg?url&no-inline'
 import { christmasDecorationsEnabled, mountSeasonalEffect } from './seasonalEffect'
 
+const props = defineProps<{ isPost: boolean }>()
+const weatherDate = ref<Date | null>(null)
 const backRef = ref<HTMLCanvasElement | null>(null)
 const frontRef = ref<HTMLCanvasElement | null>(null)
-const showChristmas = ref(false)
+const showChristmas = computed(() => !props.isPost && weatherDate.value
+  && christmasDecorationsEnabled(weatherDate.value, window.location.search))
 
-let dispose: (() => void) | undefined
+const button = ref<HTMLElement | null>(null)
+
+function toggleWeather() {
+  weatherDate.value = weatherDate.value ? null : new Date()
+  try {
+    localStorage.setItem('weather-enabled', String(!!weatherDate.value))
+  }
+  catch {
+    // The toggle still works for this page when storage is blocked.
+  }
+}
 
 onMounted(() => {
-  showChristmas.value = christmasDecorationsEnabled(new Date(), window.location.search)
-  document.documentElement.classList.toggle('season-christmas', showChristmas.value)
-
-  const back = backRef.value
-  const front = frontRef.value
-  if (back && front)
-    dispose = mountSeasonalEffect(back, front)
+  button.value = document.getElementById('weather-toggle-button')
+  button.value?.addEventListener('click', toggleWeather)
+  try {
+    if (localStorage.getItem('weather-enabled') !== 'false')
+      weatherDate.value = new Date()
+  }
+  catch {
+    weatherDate.value = new Date()
+  }
 })
 
-onBeforeUnmount(() => {
-  dispose?.()
-  document.documentElement.classList.remove('season-christmas')
+onBeforeUnmount(() => button.value?.removeEventListener('click', toggleWeather))
+
+watchPostEffect((onCleanup) => {
+  const now = weatherDate.value
+  button.value?.setAttribute('aria-pressed', String(!!now))
+  const back = backRef.value
+  if (!now || !back)
+    return
+
+  // Recreate the scene at local midnight even if the reader stays on the page.
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1)
+  const timer = window.setTimeout(() => {
+    weatherDate.value = new Date()
+  }, midnight.getTime() - Date.now())
+  document.documentElement.classList.toggle('season-christmas', !!showChristmas.value)
+  const dispose = mountSeasonalEffect(back, frontRef.value, now)
+  onCleanup(() => {
+    clearTimeout(timer)
+    dispose()
+    document.documentElement.classList.remove('season-christmas')
+  })
 })
 </script>
 
 <template>
   <canvas
+    v-if="weatherDate"
     id="season-back"
     ref="backRef"
     aria-hidden="true"
     class="pointer-events-none fixed left-0 top-0 z-[-1] h-full w-full"
   />
   <canvas
+    v-if="weatherDate && !isPost"
     id="season-front"
     ref="frontRef"
     aria-hidden="true"
