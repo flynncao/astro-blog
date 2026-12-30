@@ -7,6 +7,7 @@ import { getPostDescription } from '@/utils/description'
 import { isHomePage } from '@/utils/page'
 
 type Post = CollectionEntry<'posts'> & {
+  filters?: string[]
   remarkPluginFrontmatter: {
     minutes: number
   }
@@ -37,6 +38,8 @@ function getPostPath(post: Post) {
     <li
       class="mb-5.5"
       lg={isHome ? 'mb-10' : ''}
+      data-post-filters={JSON.stringify(post.filters)}
+      hidden={post.filters && !post.filters.includes('technical')}
     >
       {/* post title */}
       <h3 class="inline transition-colors hover:c-primary">
