@@ -79,7 +79,7 @@ html.dark .shelf .shelf-search button { color: oklch(0.24 0.016 265.21); }
   cursor: pointer;
   transition: background .15s, color .15s, border-color .15s;
 }
-.shelf .chip:hover, .shelf .chip[aria-pressed="true"] {
+.shelf .chip:hover, .shelf .chip[aria-current="page"] {
   color: var(--shelf-primary);
   border-color: var(--shelf-primary);
   background: var(--shelf-highlight);
@@ -164,7 +164,7 @@ html.dark .shelf .shelf-search button { color: oklch(0.24 0.016 265.21); }
   margin-inline-start: .2rem;
   padding-inline-start: 1rem;
 }
-.shelf .paired .reading { position: relative; }
+.shelf .reading { position: relative; }
 .shelf .paired .reading + .reading { margin-top: 1rem; }
 .shelf .paired .reading::before {
   content: "";
@@ -223,7 +223,7 @@ html.dark .shelf .shelf-search button { color: oklch(0.24 0.016 265.21); }
 }
 .shelf .badge.status-reading { background: var(--shelf-highlight); border-color: transparent; color: var(--shelf-primary); }
 .shelf .badge.status-read { color: var(--shelf-primary); }
-.shelf .badge.status-to-read { opacity: 0.85; }
+.shelf .badge.status-want-to-read { opacity: 0.85; }
 .shelf .stars { letter-spacing: 0.05em; color: var(--shelf-primary); font-size: 0.85rem; }
 .shelf .note {
   margin-top: 0.55rem;
@@ -253,3 +253,31 @@ html.dark .shelf .shelf-search button { color: oklch(0.24 0.016 265.21); }
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
+
+.shelf .pagination {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: .4rem;
+  margin-top: 1.5rem;
+}
+.shelf .pagination .chip { min-width: 2rem; text-align: center; }
+.shelf .book-title-row { display: flex; align-items: flex-start; justify-content: space-between; gap: .5rem; }
+.shelf .book-copy {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  color: var(--shelf-primary);
+  opacity: .55;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+.shelf .book-copy:hover, .shelf .book-copy:focus-visible, .shelf .book-copy.copied { opacity: 1; }
+.shelf .book-copy svg { width: .95rem; height: .95rem; }
+.shelf .book-copy:not(.copied) svg:last-child, .shelf .book-copy.copied svg:first-child { display: none; }
+.shelf [id^="review"] { scroll-margin-top: 1.25rem; }
+/* The record is a real link. Keep the source and disclosure independently clickable. */
+.shelf .record-link { position: absolute; inset: 0; z-index: 1; }
+.shelf .reading-source, .shelf .review summary::before, .shelf .review .more, .shelf .review .less { position: relative; z-index: 2; }

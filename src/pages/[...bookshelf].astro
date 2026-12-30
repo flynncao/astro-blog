@@ -1,48 +1,63 @@
 ---
-import catalog from '@/data/bookshelf-catalog.json'
+import type { BookEntry, Status } from '@/lib/bookshelf'
 import Book from '@/components/bookshelf/Book.astro'
-import { defaultLocale, moreLocales } from '@/config'
+import { allLocales, defaultLocale } from '@/config'
+import { getNextGlobalLangPath } from '@/i18n/path'
 import Layout from '@/layouts/Layout.astro'
-import { dateStamp, shelfEntry } from '@/lib/readings'
+import { pagePath, pageSize, shelves, statuses } from '@/lib/bookshelf'
 import '@/styles/bookshelf.css'
 
-export async function getStaticPaths() {
-  type PathItem = {
-    params: { bookshelf: string }
-    props: { lang: string }
-  }
-
-  const paths: PathItem[] = []
-
-  // Default locale
-  paths.push({
-    params: { bookshelf: 'bookshelf/' },
-    props: { lang: defaultLocale },
-  })
-
-  // More locales
-  moreLocales.forEach((lang: string) => {
-    paths.push({
-      params: { bookshelf: `${lang}/bookshelf/` },
-      props: { lang },
-    })
-  })
-
-  return paths
+interface Props {
+  lang: string
+  root: string
+  status: Status
+  page: number
+  book?: BookEntry
 }
 
-const { lang } = Astro.props
-const isEnglish = lang === 'en'
+export function getStaticPaths() {
+  return allLocales.flatMap((lang) => {
+    const root = lang === defaultLocale ? '/bookshelf/' : `/${lang}/bookshelf/`
+    function route(path: string, status: Status, page = 1, book?: BookEntry) {
+      return {
+        params: { bookshelf: path.slice(1) },
+        props: { lang, root, status, page, book },
+      }
+    }
 
+    const paths = [route(root, 'read')]
+    for (const status of statuses) {
+      const books = shelves[status]
+      const pages = Math.max(1, Math.ceil(books.length / pageSize))
+      for (let page = 1; page <= pages; page++)
+        paths.push(route(pagePath(root, status, page), status, page))
+      if (status !== 'all') {
+        books.forEach((book, i) => {
+          paths.push(route(`${root}${book.id}/`, status, 1 + Math.floor(i / pageSize), book))
+        })
+      }
+    }
+    return paths
+  })
+}
+
+const { lang, root, status, page, book } = Astro.props
+const isEnglish = lang === 'en'
 const statusLabels = isEnglish
-  ? { all: 'All', reading: 'Reading', read: 'Read', 'to-read': 'Want to read' }
-  : { all: '全部', reading: '在读', read: '读过', 'to-read': '想读' }
+  ? { 'all': 'All', 'reading': 'Reading', 'read': 'Read', 'want-to-read': 'Want to read' }
+  : { 'all': '全部', 'reading': '在读', 'read': '读过', 'want-to-read': '想读' }
 
 const labels = {
   ...statusLabels,
   ...(isEnglish
     ? {
         title: 'Bookshelf',
+        copy: 'Copy book link',
+        open: 'Open book',
+        tags: 'Book tags',
+        pages: 'Bookshelf pages',
+        back: 'Back to',
+        searchError: 'Could not load search results. Please try again.',
         doubanRead: 'Read on Douban',
         goodreadsRead: 'Read on Goodreads',
         finishedOn: 'Finished ',
@@ -61,13 +76,18 @@ const labels = {
         filterLabel: 'Filter by reading status',
         tagNote: 'Tag: ',
         queryNote: 'Search: ',
-        noteSeparator: ' · ',
         count: (total: number, read: number, reading: number, toRead: number) =>
           `${total} books · Read ${read} · Reading ${reading} · Want to read ${toRead}`,
         result: (status: string, visible: number) => `${status}, ${visible} ${visible === 1 ? 'book' : 'books'}`,
       }
     : {
         title: '书架',
+        copy: '复制书籍链接',
+        open: '查看书籍',
+        tags: '书籍标签',
+        pages: '书架分页',
+        back: '返回',
+        searchError: '搜索结果加载失败，请重试。',
         doubanRead: '豆瓣已读',
         goodreadsRead: 'Goodreads 已读',
         finishedOn: '读完于 ',
@@ -86,115 +106,87 @@ const labels = {
         filterLabel: '按阅读状态筛选',
         tagNote: '标签：',
         queryNote: '搜索：',
-        noteSeparator: ' · ',
         count: (total: number, read: number, reading: number, toRead: number) =>
           `共 ${total} 本 · 读过 ${read} · 在读 ${reading} · 想读 ${toRead}`,
         result: (status: string, visible: number) => `${status}，共 ${visible} 本`,
       }),
 }
 
-const books = catalog.books.map(shelfEntry).sort((a, b) => (dateStamp(b.date) || 0) - (dateStamp(a.date) || 0))
-const counts = { all: books.length, reading: 0, read: 0, 'to-read': 0 }
-for (const book of books) counts[book.status as keyof typeof counts]++
-const selfPath = isEnglish ? '/en/bookshelf/' : '/bookshelf/'
+const books = shelves[status]
+const totalPages = Math.ceil(books.length / pageSize)
+const statusPath = pagePath(root, status)
 ---
 
-<Layout>
-  <div class="shelf" data-shelf
-    data-tag-note={labels.tagNote} data-query-note={labels.queryNote} data-note-separator={labels.noteSeparator}
-    data-result-template={isEnglish ? 'en' : 'zh'}>
+<Layout postTitle={book?.title ?? labels.title}>
+  <div class="shelf" data-shelf={root} data-other-root={getNextGlobalLangPath(root)}>
     <header class="page-head">
       <div class="uno-decorative-line"></div>
       <h1>{labels.title}</h1>
-      <p class="meta-line">{labels.count(counts.all, counts.read, counts.reading, counts['to-read'])}</p>
+      {book
+        ? <a class="chip" href={pagePath(root, status, page)}>← {labels.back} {labels[status]}</a>
+        : <p class="meta-line">{labels.count(shelves.all.length, shelves.read.length, shelves.reading.length, shelves['want-to-read'].length)}</p>}
     </header>
-
-    <form class="shelf-search" role="search" method="get" action={selfPath}>
-      <label for="shelf-input">{labels.searchLabel}</label>
-      <div class="shelf-search-row">
-        <input id="shelf-input" type="search" name="q" placeholder={labels.placeholder} autocomplete="off" />
-        <button type="submit">{labels.search}</button>
-      </div>
-    </form>
-
-    <div class="toolbar">
-      <div class="filters" role="group" aria-label={labels.filterLabel}>
-        {Object.entries(statusLabels).map(([value, label]) => <button class="chip" type="button" data-filter={value} aria-controls="book-list" aria-pressed={value === 'all' ? 'true' : 'false'}>{label}</button>)}
-      </div>
-      <p id="search-note" hidden><span></span> · <a href={selfPath} data-clear>{labels.clear}</a></p>
-    </div>
-    <p class="sr-only" role="status" id="results"></p>
-    <p id="no-matches" hidden>{labels.empty}</p>
-    <ul class="book-list" id="book-list">{books.map(book => <Book {book} {labels} {lang} />)}</ul>
+    {book
+      ? <ul class="book-list"><Book {book} {labels} {lang} {root} expanded /></ul>
+      : (
+        <div
+          data-list
+          data-page={page}
+          data-size={pageSize}
+          data-status={status}
+          data-tag-note={labels.tagNote}
+          data-query-note={labels.queryNote}
+        >
+          <form class="shelf-search" role="search" method="get" action={statusPath}>
+            <label for="shelf-input">{labels.searchLabel}</label>
+            <div class="shelf-search-row">
+              <input id="shelf-input" type="search" name="q" placeholder={labels.placeholder} autocomplete="off" />
+              <button type="submit">{labels.search}</button>
+            </div>
+          </form>
+          <div class="toolbar">
+            <div class="filters" role="group" aria-label={labels.filterLabel}>
+              {statuses.map(value => (
+                <a
+                  class="chip"
+                  href={pagePath(root, value)}
+                  data-filter={value}
+                  data-astro-prefetch="false"
+                  aria-current={value === status ? 'page' : undefined}
+                >{labels[value]}</a>
+              ))}
+            </div>
+            <p id="search-note" hidden><span></span> · <a href={statusPath} data-clear>{labels.clear}</a></p>
+          </div>
+          <p class="sr-only" role="status" id="results">{labels.result(labels[status], books.length)}</p>
+          <p id="no-matches" hidden={books.length > 0}>{labels.empty}</p>
+          <p id="search-error" hidden role="alert">{labels.searchError}</p>
+          <ul class="book-list" id="book-list">
+            {books.slice((page - 1) * pageSize, page * pageSize).map(entry => (
+              <Book book={entry} {labels} {lang} {root} />
+            ))}
+          </ul>
+          {totalPages > 1 && (
+            <nav class="pagination" aria-label={labels.pages}>
+              {Array.from({ length: totalPages }, (_, i) => (
+                <a
+                  class="chip"
+                  href={pagePath(root, status, i + 1)}
+                  data-astro-prefetch="false"
+                  aria-current={i + 1 === page ? 'page' : undefined}
+                >{i + 1}</a>
+              ))}
+            </nav>
+          )}
+        </div>
+      )}
   </div>
 </Layout>
 
 <script>
-  function setupShelf() {
-    const found = document.querySelector<HTMLElement>('[data-shelf]')
-    if (!found || found.dataset.ready)
-      return
-    const shelf: HTMLElement = found
-    shelf.dataset.ready = 'true'
+  import { setupBookshelf } from '@/lib/bookshelf-client'
 
-    const chips = Array.from(shelf.querySelectorAll<HTMLButtonElement>('[data-filter]'))
-    const form = shelf.querySelector<HTMLFormElement>('.shelf-search')!
-    const input = shelf.querySelector<HTMLInputElement>('#shelf-input')!
-    const note = shelf.querySelector<HTMLElement>('#search-note')!
-    const normalize = (value: string | null | undefined) => (value ?? '').trim().toLowerCase()
-    const stripHash = (value: string) => value.replace(/^#/, '').trim()
-    const params = new URLSearchParams(location.search)
-    const tag = stripHash(normalize(params.get('tag')))
-    input.value = params.get('q') ?? ''
-
-    const entries = Array.from(shelf.querySelectorAll<HTMLElement>('#book-list > li'), (entry) => {
-      const { tags, title, titleAlt, author } = entry.dataset
-      const bookTags = (JSON.parse(tags ?? '[]') as string[]).map(value => stripHash(normalize(value)))
-      return { entry, bookTags, fields: [...bookTags, title, titleAlt, author] }
-    })
-
-    let status = 'all'
-
-    function apply() {
-      const query = stripHash(normalize(input.value))
-      let visible = 0
-      for (const { entry, bookTags, fields } of entries) {
-        const matches = (!tag || bookTags.includes(tag))
-          && (!query || fields.some(value => normalize(value).includes(query)))
-        entry.hidden = !matches || (status !== 'all' && entry.dataset.status !== status)
-        if (!entry.hidden) visible++
-      }
-      for (const chip of chips) chip.setAttribute('aria-pressed', String(chip.dataset.filter === status))
-      const parts = [tag && shelf.dataset.tagNote + tag, query && shelf.dataset.queryNote + query].filter(Boolean)
-      note.querySelector('span')!.textContent = parts.join(shelf.dataset.noteSeparator)
-      note.hidden = parts.length === 0
-      shelf.querySelector<HTMLElement>('#no-matches')!.hidden = visible > 0
-      const active = chips.find(chip => chip.dataset.filter === status)!
-      shelf.querySelector('#results')!.textContent = shelf.dataset.resultTemplate === 'en'
-        ? `${active.textContent}, ${visible} ${visible === 1 ? 'book' : 'books'}`
-        : `${active.textContent}，共 ${visible} 本`
-      const url = new URL(location.href)
-      if (query)
-        url.searchParams.set('q', input.value.trim())
-      else
-        url.searchParams.delete('q')
-      history.replaceState(history.state, '', url)
-    }
-
-    input.addEventListener('input', apply)
-    form.addEventListener('submit', (event) => {
-      event.preventDefault()
-      apply()
-    })
-    for (const chip of chips) {
-      chip.addEventListener('click', () => {
-        status = chip.dataset.filter!
-        apply()
-      })
-    }
-    apply()
-  }
-
-  setupShelf()
-  document.addEventListener('astro:page-load', setupShelf)
+  document.addEventListener('astro:page-load', setupBookshelf)
+  window.addEventListener('hashchange', setupBookshelf)
+  setupBookshelf()
 </script>
