@@ -3,18 +3,24 @@ import { getTagPath } from '@/i18n/path'
 
 interface Props {
   tags: string[]
+  filterValues?: string[]
   currentTag?: string
   lang: string
 }
 
-const { tags, currentTag = '', lang } = Astro.props;
+const { tags, currentTag = '', lang, filterValues } = Astro.props
+const Chip = filterValues ? 'button' : 'a'
 ---
 
 <div class="no-heti flex flex-wrap gap-x-3 gap-y-3.2">
-  {tags.map(tag => (
-    <a
-      href={getTagPath(tag, lang)}
+  {tags.map((tag, index) => (
+    <Chip
+      href={filterValues ? undefined : getTagPath(tag, lang)}
+      type={filterValues ? 'button' : undefined}
+      value={filterValues?.[index]}
+      aria-pressed={filterValues ? 'false' : undefined}
       class:list={[
+        filterValues && 'aria-pressed:(border-secondary/80 c-primary font-medium ring-0.2)',
         currentTag === tag
           ? 'border-secondary/80 c-primary font-medium ring-0.2'
           : 'ring-0',
@@ -31,6 +37,6 @@ const { tags, currentTag = '', lang } = Astro.props;
       >
         {tag}
       </span>
-    </a>
+    </Chip>
   ))}
 </div>

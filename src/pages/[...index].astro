@@ -1,8 +1,10 @@
 ---
 import PostList from '@/components/PostList.astro'
+import TagList from '@/components/TagList.astro'
 import { defaultLocale, moreLocales } from '@/config'
 import Layout from '@/layouts/Layout.astro'
-import { getPinnedPosts, getPostsByYear } from '@/utils/content'
+import { getAllTags, getPinnedPosts, getPostsByYear } from '@/utils/content'
+import { getPostFilters } from '@/utils/interests'
 
 export async function getStaticPaths() {
   type PathItem = {
@@ -33,22 +35,86 @@ const { lang } = Astro.props
 
 const pinnedPosts = await getPinnedPosts(lang)
 const postsByYear = await getPostsByYear(lang)
+const tags = await getAllTags(lang)
+const groups = [
+  { year: undefined, posts: pinnedPosts },
+  ...Array.from(postsByYear, ([year, posts]) => ({ year, posts })),
+].filter(group => group.posts.length).map(({ year, posts }) => {
+  const entries = posts.map(post => ({ ...post, filters: getPostFilters(post.data.tags) }))
+  return { year, posts: entries, hasTechnical: entries.some(post => post.filters.includes('technical')) }
+})
+const labels = lang === 'en'
+  ? { only: 'Technical articles only', technical: 'Technical', language: 'Language', empty: 'No matching articles' }
+  : { only: '只显示技术文章', technical: '技术', language: '语言', empty: '没有匹配的文章' }
 ---
 
 <Layout showSeasonalEffect={true}>
-  <!-- Pinned Posts -->
-  {pinnedPosts.length > 0 && (
-    <section class="mb-7.5">
-      <div class="uno-decorative-line" />
-      <PostList posts={pinnedPosts} lang={lang} pinned={true} />
-    </section>
-  )}
+  <div class="mb-7.5">
+    <label class="inline-flex cursor-pointer items-center gap-2 text-3.5">
+      <input id="technical-only" type="checkbox" checked autocomplete="off" class="cursor-pointer accent-primary" />
+      {labels.only}
+    </label>
+    <div id="post-filters" class="mt-4" hidden>
+      <TagList
+        tags={[labels.technical, 'ACG', labels.language]}
+        filterValues={['technical', 'acg', 'language']}
+        {lang}
+      />
+      <div class="mt-5">
+        <TagList tags={tags} filterValues={tags.map(tag => `tag:${tag}`)} {lang} />
+      </div>
+    </div>
+  </div>
 
-  <!-- Regular Posts -->
-  {[...postsByYear.entries()].map(([_year, posts]) => (
-    <section class="mb-7.5">
+  {groups.map(({ year, posts, hasTechnical }) => (
+    <section
+      class="mb-7.5"
+      data-post-group={year ?? 'pinned'}
+      hidden={!hasTechnical}
+    >
       <div class="uno-decorative-line" />
-      <PostList posts={posts} lang={lang} />
+      <PostList {posts} {lang} pinned={year === undefined} />
     </section>
   ))}
+  <p id="no-posts" role="status" hidden={groups.some(group => group.hasTechnical)}>
+    {labels.empty}
+  </p>
 </Layout>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const checkbox = document.querySelector<HTMLInputElement>('#technical-only')
+    const controls = document.getElementById('post-filters')
+    const empty = document.getElementById('no-posts')
+    if (!checkbox || !controls || !empty)
+      return
+
+    const groups = document.querySelectorAll<HTMLElement>('[data-post-group]')
+    const posts = Array.from(document.querySelectorAll<HTMLElement>('[data-post-filters]'), element => ({
+      element,
+      filters: JSON.parse(element.dataset.postFilters!) as string[],
+    }))
+    let selected: HTMLButtonElement | null = null
+
+    const filter = (button: HTMLButtonElement | null) => {
+      selected?.setAttribute('aria-pressed', 'false')
+      selected = button
+      selected?.setAttribute('aria-pressed', 'true')
+      controls.hidden = checkbox.checked
+      const value = checkbox.checked ? 'technical' : selected?.value
+      for (const { element, filters } of posts)
+        element.hidden = !!value && !filters.includes(value)
+      groups.forEach((group) => {
+        group.hidden = !group.querySelector('[data-post-filters]:not([hidden])')
+      })
+      empty.hidden = posts.some(({ element }) => !element.hidden)
+    }
+
+    checkbox.addEventListener('change', () => filter(null))
+    controls.addEventListener('click', (event) => {
+      const button = event.target instanceof Element && event.target.closest('button')
+      if (button)
+        filter(button === selected ? null : button)
+    })
+  })
+</script>
