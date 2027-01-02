@@ -58,7 +58,12 @@ const navItems = [
         <a
           href={item.href}
           class={item.className}
-          aria-current={item.label === currentUI.bookshelf && isBookshelf ? 'page' : undefined}
+          aria-current={
+            (item.label === currentUI.bookshelf && isBookshelf)
+            || (item.label === currentUI.projects && isProjects)
+              ? 'page'
+              : undefined
+          }
         >
           {item.label}
         </a>
