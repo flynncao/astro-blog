@@ -1,0 +1,96 @@
+[
+  {
+    "repo": "flynncao/afanime",
+    "title": "afanime",
+    "zh": "自动转发动画仓库的消息到 Telegram 群组，借助 Bangumi 和 Real Search 筛选和管理番剧。",
+    "en": "Forward and manage anime updates in Telegram groups with Bangumi and Real Search.",
+    "stars": 12,
+    "language": "TypeScript",
+    "year": "2023",
+    "links": [
+      {
+        "zh": "文档",
+        "en": "Docs",
+        "url": "https://afanime.flynncao.uk"
+      },
+      {
+        "zh": "演示",
+        "en": "Demo",
+        "url": "https://www.youtube.com/watch?v=kWP6d9Kpjos"
+      },
+      {
+        "zh": "试用",
+        "en": "Try it",
+        "url": "https://t.me/gochumonwa"
+      }
+    ]
+  },
+  {
+    "repo": "flynncao/bangumi-episode-enhance-userscript",
+    "title": "Bangumi Comment Enhance",
+    "zh": "为 Bangumi 小组和番剧分集的评论区添加自定义排序、折叠回复和置顶功能。",
+    "en": "Sort comments, collapse replies and pin threads on Bangumi group and episode pages.",
+    "stars": 3,
+    "language": "TypeScript",
+    "year": "2024",
+    "links": [
+      {
+        "zh": "演示",
+        "en": "Demo",
+        "url": "https://www.youtube.com/watch?v=_ImSpa0Ef-8"
+      },
+      {
+        "zh": "讨论",
+        "en": "Discussion",
+        "url": "https://bgm.tv/group/topic/399446"
+      }
+    ]
+  },
+  {
+    "repo": "flynncao/bangumi-plugin-boilerplate",
+    "title": "Bangumi Plugin Boilerplate",
+    "zh": "Bangumi 超合金组件开发模板。示例组件可一键复制条目的中日文标题到剪贴板。",
+    "en": "A Bangumi plugin template with a one-click tool for copying Chinese and Japanese titles.",
+    "stars": 3,
+    "language": "JavaScript",
+    "year": "2025",
+    "links": [
+      {
+        "zh": "Bangumi Copy Title",
+        "en": "Bangumi Copy Title",
+        "url": "https://github.com/flynncao/bangumi-plugin-boilerplate/tree/copy-title/"
+      },
+      {
+        "zh": "讨论",
+        "en": "Discussion",
+        "url": "https://bgm.tv/group/topic/427538"
+      }
+    ]
+  },
+  {
+    "repo": "flynncao/anime-hashtag-x",
+    "title": "Anime Hashtag X",
+    "zh": "输入一部动画的名字，生成适合在 Twitter 上使用的多语言话题标签。",
+    "en": "Turn an anime title into Twitter hashtags in several languages.",
+    "stars": 3,
+    "language": "Vue",
+    "year": "2023",
+    "links": [
+      {
+        "zh": "试用",
+        "en": "Try it",
+        "url": "https://twitteranimehashtagx.netlify.app/"
+      }
+    ]
+  },
+  {
+    "repo": "flynncao/h265web_vue_demo",
+    "title": "H.265 Web Player",
+    "zh": "用 Vue 和 h265web.js 在浏览器里播放本地 Nginx 服务器上的 H.265 视频。",
+    "en": "Play H.265 video from a local Nginx server in a Vue app with h265web.js.",
+    "stars": 3,
+    "language": "JavaScript",
+    "year": "2021",
+    "links": []
+  }
+]
