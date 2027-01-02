@@ -1,6 +1,7 @@
 ---
-import { getCollection, render } from 'astro:content'
+import Comment from '@/components/Comment/Index.astro'
 import { defaultLocale, moreLocales } from '@/config'
+import { ui } from '@/i18n/ui'
 import Layout from '@/layouts/Layout.astro'
 
 export async function getStaticPaths() {
@@ -29,19 +30,11 @@ export async function getStaticPaths() {
 }
 
 const { lang } = Astro.props
-
-// Get about page content with different language
-const allAboutEntries = await getCollection('about')
-const aboutEntry = allAboutEntries.find(entry => entry.data.lang === lang)
-  ?? allAboutEntries.find(entry => entry.data.lang === '')
-const { Content } = aboutEntry ? await render(aboutEntry) : { Content: null }
+const title = ui[lang as keyof typeof ui].about
 ---
 
-<Layout>
-  <!-- Decorative Line -->
+<Layout postTitle={title}>
   <div class="uno-decorative-line" />
-  <!-- About Page Content -->
-  <div class="heti">
-    {Content && <Content />}
-  </div>
+  <h1 class="text-7 c-primary font-bold font-title">{title}</h1>
+  <Comment />
 </Layout>
