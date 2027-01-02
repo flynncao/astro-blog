@@ -1,0 +1,74 @@
+---
+import { allLocales } from '@/config'
+import snapshot from '@/data/projects.json'
+import { getLocalizedPath } from '@/i18n/path'
+import { ui } from '@/i18n/ui'
+import Layout from '@/layouts/Layout.astro'
+
+export function getStaticPaths() {
+  return allLocales.map(lang => ({
+    params: { projects: getLocalizedPath('/projects/', lang).slice(1) },
+    props: { lang },
+  }))
+}
+
+interface Project {
+  repo: string
+  title: string
+  zh: string
+  en: string
+  language: string | null
+  stars: number
+  year: string
+  links: { url: string, zh: string, en: string }[]
+}
+
+const projects: Project[] = snapshot
+const lang = Astro.props.lang === 'en' ? 'en' : 'zh'
+const title = ui[lang].projects
+const count = projects.length
+const summary = lang === 'en'
+  ? `${count} ${count === 1 ? 'project' : 'projects'} · Sorted by GitHub stars`
+  : `共 ${count} 个项目 · 按 GitHub 星标数排序`
+---
+
+<Layout postTitle={title}>
+  <div class="leading-[1.65]">
+    <header class="mb-6">
+      <div class="uno-decorative-line"></div>
+      <h1 class="text-7 c-primary font-bold tracking-0.02em font-title">{title}</h1>
+      <p class="mt-2 text-3.4 font-navbar op-85">{summary}</p>
+    </header>
+
+    <ul class="[overflow-wrap:anywhere]">
+      {projects.map(project => (
+        <li class="border-b border-secondary/25 pb-5.5 pt-4.5 first:pt-0">
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-4.25 c-primary font-semibold leading-[1.48] tracking-0.02em lg:text-4.5">
+              <a class="highlight-hover" href={`https://github.com/${project.repo}`}>{project.title}</a>
+            </h2>
+            <time class="shrink-0 text-4.25 leading-[1.3] font-time" datetime={project.year}>
+              <span class="sr-only">{lang === 'en' ? 'Created in ' : '创建于 '}</span>
+              {project.year}
+            </time>
+          </div>
+          <p class="mt-1.5 text-pretty text-3.75 leading-[1.7] lg:text-4">{project[lang]}</p>
+          <div class="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1 text-3.5 font-navbar">
+            <span class="c-primary">
+              <span aria-hidden="true">★</span> {project.stars}
+              <span class="sr-only">{lang === 'en' ? (project.stars === 1 ? ' star' : ' stars') : ' 个星标'}</span>
+            </span>
+            {project.language && <span>{project.language}</span>}
+            {project.links.length > 0 && (
+              <div class="flex flex-wrap gap-x-3 gap-y-1 min-[380px]:(border-l border-secondary/25 pl-3)">
+                {project.links.map(link => (
+                  <a class="underline decoration-secondary/35 underline-offset-4 hover:(c-primary decoration-current)" href={link.url}>{link[lang]}</a>
+                ))}
+              </div>
+            )}
+          </div>
+        </li>
+      ))}
+    </ul>
+  </div>
+</Layout>
